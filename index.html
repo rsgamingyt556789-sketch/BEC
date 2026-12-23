@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BBC GLORY — Unified Control Panel</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #131a26;
+      --panel-2: #192233;
+      --border: #263248;
+      --text: #e6edf7;
+      --muted: #8b9bb4;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+    
+    /* Top Navigation Bar */
+    .topbar {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; letter-spacing: 0.5px; }
+    .brand-badge { background: var(--accent); color: #fff; font-size: 11px; padding: 2px 6px; border-radius: 4px; }
+    
+    .nav-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn {
+      background: var(--panel-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+      transition: all 0.15s ease;
+    }
+    .nav-btn:hover { color: var(--text); border-color: var(--accent); }
+    .nav-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    /* Container & Views */
+    .container { max-width: 1200px; width: 100%; margin: 0 auto; padding: 24px 16px; flex: 1; }
+    .view-section { display: none; animation: fadeIn 0.2s ease; }
+    .view-section.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Cards & Grids */
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .card h2, .card h3 { font-size: 16px; margin-bottom: 12px; color: #fff; }
+    .stat-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat-val { font-size: 26px; font-weight: 700; margin: 6px 0; color: #fff; }
+    .stat-sub { font-size: 12px; color: var(--muted); }
+
+    /* Forms & Inputs */
+    .form-group { margin-bottom: 12px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+    input, select, textarea {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 12px;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+
+    /* Buttons */
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn-secondary { background: var(--panel-2); border: 1px solid var(--border); color: var(--text); }
+    .btn-secondary:hover { border-color: var(--muted); }
+    .btn-danger { background: var(--red); }
+    .btn-success { background: var(--green); }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+
+    /* Auth Box */
+    .auth-box { max-width: 400px; margin: 40px auto; }
+    .auth-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+    .auth-tabs button { flex: 1; }
+
+    /* Status & Logs */
+    .badge-live { background: rgba(16, 185, 129, 0.15); color: var(--green); padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: 700; }
+    .log-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      font-family: monospace;
+      font-size: 12px;
+      color: var(--muted);
+      min-height: 120px;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+    .empty-state { text-align: center; padding: 28px 12px; color: var(--muted); font-size: 14px; }
+    
+    /* Sub-tabs inside Dashboard/Admin */
+    .sub-tabs { display: flex; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 16px; }
+    .sub-tab { background: transparent; border: none; color: var(--muted); padding: 6px 10px; cursor: pointer; font-size: 13px; font-weight: 600; border-radius: 4px; }
+    .sub-tab.active { background: var(--panel-2); color: #fff; }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation -->
+  <header class="topbar">
+    <div class="brand">
+      <span>BBC GLORY</span>
+      <span class="brand-badge">ALL-IN-ONE</span>
+    </div>
+    <nav class="nav-tabs">
+      <button class="nav-btn active" onclick="switchView('login-view', this)">Sign In</button>
+      <button class="nav-btn" onclick="switchView('dashboard-view', this)">User Dashboard</button>
+      <button class="nav-btn" onclick="switchView('indexer-view', this)">Live Indexer</button>
+      <button class="nav-btn" onclick="switchView('admin-view', this)">Admin Panel</button>
+    </nav>
+  </header>
+
+  <main class="container">
+
+    <!-- ==================== 1. SIGN IN / SIGN UP VIEW ==================== -->
+    <section id="login-view" class="view-section active">
+      <div class="card auth-box">
+        <div style="text-align:center; margin-bottom:18px;">
+          <h2>BBC GLORY — Bot Control Panel</h2>
+          <p class="stat-sub">BBC BR RANK GLORY SYSTEM</p>
+        </div>
+        <div class="auth-tabs">
+          <button class="btn" id="tab-login" onclick="toggleAuthMode('login')">Login</button>
+          <button class="btn btn-secondary" id="tab-signup" onclick="toggleAuthMode('signup')">Sign Up</button>
+        </div>
+        <form onsubmit="handleAuth(event)">
+          <div class="form-group">
+            <label>Username</label>
+            <input type="text" id="auth-user" placeholder="Enter username" required />
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <input type="password" id="auth-pass" placeholder="Enter password" required />
+          </div>
+          <button type="submit" class="btn" style="width:100%; justify-content:center;" id="auth-submit-btn">Sign In</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== 2. USER DASHBOARD VIEW ==================== -->
+    <section id="dashboard-view" class="view-section">
+      <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+        <div>
+          <h2>BBC GLORY — Panel <span class="brand-badge">PRO</span></h2>
+          <p class="stat-sub">@user · Credits Balance: <strong style="color:#fff;" id="user-credits">0 credits</strong> (1 credit = 1 bot)</p>
+        </div>
+        <div class="btn-row" style="margin-bottom:0;">
+          <button class="btn btn-secondary" onclick="alert('Basic Plan: $1.00')">Buy Basic ($1.00)</button>
+          <button class="btn" onclick="alert('Premium Plan: $20.00')">Buy Premium ($20.00)</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Launch New Guild -->
+        <div class="card">
+          <h3>Launch New Guild</h3>
+          <p class="stat-sub" style="margin-bottom:12px;">01 Guild details → 02 Bot setup → 03 Launch</p>
+          <div class="form-group">
+            <label>Region</label>
+            <select id="guild-region">
+              <option value="BD">BD - Bangladesh</option>
+              <option value="IND">IND - India</option>
+              <option value="ID">ID - Indonesia</option>
+              <option value="ME">ME - Middle East</option>
+              <option value="PK">PK - Pakistan</option>
+              <option value="VN">VN - Vietnam</option>
+              <option value="TH">TH - Thailand</option>
+              <option value="BR">BR - Brazil</option>
+              <option value="NA">NA - North America</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Clan ID</label>
+            <input type="text" id="guild-clan-id" placeholder="Enter Clan / Guild ID" />
+          </div>
+          <div class="form-group">
+            <label>Squad Size</label>
+            <select id="squad-size" onchange="updateLaunchCost()">
+              <option value="1">1 Bot (1 credit)</option>
+              <option value="2">2 Bots (2 credits)</option>
+              <option value="3">3 Bots (3 credits)</option>
+              <option value="4" selected>4 Bots - Full Squad (4 credits)</option>
+            </select>
+            <p class="stat-sub" style="margin-top:4px;">Isolated 4-bot squads run independently in parallel.</p>
+          </div>
+          <button class="btn" style="width:100%; justify-content:center;" id="launch-btn" onclick="launchGuild()">Launch Guild (Cost: 4 credits)</button>
+        </div>
+
+        <!-- Redeem Coupon & Account -->
+        <div>
+          <div class="card">
+            <h3>Redeem Coupon</h3>
+            <div class="form-group">
+              <label>Coupon Code</label>
+              <input type="text" id="coupon-input" placeholder="Enter coupon code" />
+            </div>
+            <button class="btn btn-success" onclick="redeemCoupon()">Redeem Code</button>
+          </div>
+
+          <div class="card">
+            <h3>Change Password</h3>
+            <div class="form-group">
+              <input type="password" placeholder="Old Password" />
+            </div>
+            <div class="form-group">
+              <input type="password" placeholder="New Password" />
+            </div>
+            <div class="form-group">
+              <input type="password" placeholder="Confirm New Password" />
+            </div>
+            <button class="btn btn-secondary" onclick="alert('Password updated')">Update Password</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- My Guilds & Launch History -->
+      <div class="grid-2">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h3>My Guilds (0)</h3>
+            <button class="btn btn-secondary" style="padding:5px 10px; font-size:12px;">Pause All</button>
+          </div>
+          <div class="empty-state" id="my-guilds-list">No active guilds yet. Launch a new guild to get started.</div>
+        </div>
+
+        <div class="card">
+          <h3>Launch History</h3>
+          <div class="empty-state" id="launch-history-list">No history yet</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. LIVE INDEXER VIEW ==================== -->
+    <section id="indexer-view" class="view-section">
+      <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+        <div>
+          <h2>BBC GLORY INDEXER <span class="badge-live">LIVE</span></h2>
+          <p class="stat-sub">Live clan telemetry, weekly glory growth chart & bot match indexer</p>
+        </div>
+        <div class="btn-row" style="margin-bottom:0;">
+          <button class="btn btn-secondary">Pause All</button>
+          <button class="btn btn-secondary">Refresh</button>
+          <button class="btn" onclick="document.getElementById('add-bot-modal').style.display='block'">+ Add Account</button>
+        </div>
+      </div>
+
+      <!-- Telemetry Stats -->
+      <div class="grid-4">
+        <div class="card">
+          <div class="stat-label">Online / Bots</div>
+          <div class="stat-val">—</div>
+          <div class="stat-sub">Loading workers…</div>
+        </div>
+        <div class="card">
+          <div class="stat-label">Matches Done</div>
+          <div class="stat-val">—</div>
+          <div class="stat-sub">Started: 0</div>
+        </div>
+        <div class="card">
+          <div class="stat-label">Active UDP Matches</div>
+          <div class="stat-val">—</div>
+          <div class="stat-sub">Parallel slots running</div>
+        </div>
+        <div class="card">
+          <div class="stat-label">Glory & Weekly Gain</div>
+          <div class="stat-val">—</div>
+          <div class="stat-sub">Loading stats…</div>
+        </div>
+      </div>
+
+      <!-- Add Bot Form (Hidden by default) -->
+      <div class="card" id="add-bot-modal" style="display:none; border-color:var(--accent);">
+        <h3>Add Bot Account</h3>
+        <div class="grid-2" style="margin-bottom:0;">
+          <div class="form-group">
+            <label>Account UID</label>
+            <input type="text" placeholder="Enter Bot UID" />
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <input type="password" placeholder="Enter Bot Password" />
+          </div>
+        </div>
+        <div class="btn-row" style="margin-bottom:0;">
+          <button class="btn" onclick="document.getElementById('add-bot-modal').style.display='none'">Add Bot</button>
+          <button class="btn btn-secondary" onclick="document.getElementById('add-bot-modal').style.display='none'">Cancel</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Guild Indexer (Name & Guild ID) — 0 Guilds</h3>
+          <div class="empty-state">Waiting for active guild data…</div>
+        </div>
+        <div class="card">
+          <h3>Weekly Glory Growth Chart <span class="badge-live">LIVE SYNC</span></h3>
+          <div class="empty-state">Collecting clan baseline & weekly glory curve…</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Bot Accounts</h3>
+          <div class="sub-tabs">
+            <button class="sub-tab active">All</button>
+            <button class="sub-tab">In Match</button>
+            <button class="sub-tab">Searching</button>
+            <button class="sub-tab">Paused</button>
+          </div>
+          <div class="empty-state">Loading account data…</div>
+        </div>
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h3>Live Activity Log</h3>
+            <button class="btn btn-secondary" style="padding:4px 8px; font-size:11px;" onclick="document.getElementById('indexer-log').innerHTML='Logs cleared.'">Clear</button>
+          </div>
+          <div class="log-box" id="indexer-log">Loading activity…</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. ADMIN PANEL VIEW ==================== -->
+    <section id="admin-view" class="view-section">
+      <!-- Admin Unlock Gate -->
+      <div class="card auth-box" id="admin-gate">
+        <h2>ADMIN PANEL — Master Access</h2>
+        <p class="stat-sub" style="margin-bottom:14px;">Protected admin access · Secure session</p>
+        <div class="form-group">
+          <label>Master Password</label>
+          <input type="password" id="admin-pass" placeholder="Enter master key (any key for demo)" />
+        </div>
+        <button class="btn" style="width:100%; justify-content:center;" onclick="unlockAdmin()">Unlock Admin</button>
+      </div>
+
+      <!-- Admin Control Room -->
+      <div id="admin-content" style="display:none;">
+        <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+          <div>
+            <h2>BBC GLORY • Master Control</h2>
+            <p class="stat-sub">Manage users, credits, notices, and launches from one place.</p>
+          </div>
+          <div class="btn-row" style="margin-bottom:0;">
+            <button class="btn btn-secondary" onclick="lockAdmin()">Exit Admin</button>
+          </div>
+        </div>
+
+        <!-- Global Actions -->
+        <div class="btn-row">
+          <button class="btn btn-secondary">Sync All Guilds</button>
+          <button class="btn btn-success">Resume All Bots</button>
+          <button class="btn btn-secondary">Pause All Bots</button>
+          <button class="btn btn-secondary">Restart All Squads</button>
+          <button class="btn btn-danger" onclick="document.getElementById('admin-console-log').innerHTML='Console logs cleared.'">Clear Logs</button>
+        </div>
+
+        <!-- Admin Stats -->
+        <div class="grid-4">
+          <div class="card"><div class="stat-label">Total Users</div><div class="stat-val">0</div></div>
+          <div class="card"><div class="stat-label">Credits Remaining</div><div class="stat-val">0</div></div>
+          <div class="card"><div class="stat-label">Bots Online</div><div class="stat-val">0</div></div>
+          <div class="card"><div class="stat-label">Live Matches</div><div class="stat-val">0</div></div>
+          <div class="card"><div class="stat-label">Live Glory</div><div class="stat-val">0</div></div>
+          <div class="card"><div class="stat-label">Coupons</div><div class="stat-val">0</div></div>
+        </div>
+
+        <div class="grid-2">
+          <!-- Site-wide Notice -->
+          <div class="card">
+            <h3>Create Notice (Site-wide)</h3>
+            <div class="form-group">
+              <label>Title</label>
+              <input type="text" placeholder="Notice title" />
+            </div>
+            <div class="form-group">
+              <label>Message</label>
+              <textarea rows="2" placeholder="Notice message shown on dashboard"></textarea>
+            </div>
+            <button class="btn">Post Notice</button>
+          </div>
+
+          <!-- Create Coupons & Add Credits -->
+          <div class="card">
+            <h3>Create Coupons & Add Credits</h3>
+            <div class="grid-2" style="margin-bottom:8px;">
+              <div class="form-group">
+                <label>Credits Each</label>
+                <input type="number" value="4" />
+              </div>
+              <div class="form-group">
+                <label>Quantity (1-20)</label>
+                <input type="number" value="1" min="1" max="20" />
+              </div>
+            </div>
+            <button class="btn" style="margin-bottom:16px;">Generate Coupon(s)</button>
+            
+            <hr style="border:0; border-top:1px solid var(--border); margin-bottom:14px;" />
+            <div class="grid-2" style="margin-bottom:8px;">
+              <div class="form-group">
+                <label>Username</label>
+                <input type="text" placeholder="Target username" />
+              </div>
+              <div class="form-group">
+                <label>Amount</label>
+                <input type="number" value="10" />
+              </div>
+            </div>
+            <button class="btn btn-success">Add Credits</button>
+          </div>
+        </div>
+
+        <!-- Engine Live Tuning & New User -->
+        <div class="grid-2">
+          <div class="card">
+            <h3>Engine Live Tuning</h3>
+            <div class="grid-2" style="margin-bottom:8px;">
+              <div class="form-group">
+                <label>Max Parallel Matches (0=Unlimited)</label>
+                <input type="number" value="0" />
+              </div>
+              <div class="form-group">
+                <label>Match Idle Timeout (sec)</label>
+                <input type="number" value="22" />
+              </div>
+              <div class="form-group">
+                <label>Search Timeout (sec)</label>
+                <input type="number" value="45" />
+              </div>
+              <div class="form-group">
+                <label>Token Cache TTL (sec)</label>
+                <input type="number" value="21600" />
+              </div>
+              <div class="form-group">
+                <label>New Match Delay (sec, 0=Instant)</label>
+                <input type="number" value="2" />
+              </div>
+            </div>
+            <button class="btn">Apply Settings Live</button>
+          </div>
+
+          <div class="card">
+            <h3>Create New User</h3>
+            <div class="form-group">
+              <label>Username</label>
+              <input type="text" placeholder="Username" />
+            </div>
+            <div class="form-group">
+              <label>Password (≥4)</label>
+              <input type="password" placeholder="Password" />
+            </div>
+            <div class="form-group">
+              <label>Initial Credits</label>
+              <input type="number" value="4" />
+            </div>
+            <button class="btn">Create User</button>
+          </div>
+        </div>
+
+        <!-- Live Console Logs -->
+        <div class="card">
+          <h3>Live Console Logs</h3>
+          <div class="log-box" id="admin-console-log">Loading logs...</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    let credits = 0;
+
+    function switchView(viewId, btn) {
+      document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+      document.getElementById(viewId).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+    }
+
+    function toggleAuthMode(mode) {
+      const btn = document.getElementById('auth-submit-btn');
+      const loginTab = document.getElementById('tab-login');
+      const signupTab = document.getElementById('tab-signup');
+      if (mode === 'login') {
+        btn.textContent = 'Sign In';
+        loginTab.className = 'btn';
+        signupTab.className = 'btn btn-secondary';
+      } else {
+        btn.textContent = 'Create Account';
+        signupTab.className = 'btn';
+        loginTab.className = 'btn btn-secondary';
+      }
+    }
+
+    function handleAuth(e) {
+      e.preventDefault();
+      const dashBtn = document.querySelectorAll('.nav-btn')[1];
+      switchView('dashboard-view', dashBtn);
+    }
+
+    function updateLaunchCost() {
+      const size = document.getElementById('squad-size').value;
+      document.getElementById('launch-btn').textContent = `Launch Guild (Cost: ${size} credit${size > 1 ? 's' : ''})`;
+    }
+
+    function redeemCoupon() {
+      const code = document.getElementById('coupon-input').value.trim();
+      if (!code) return alert('Please enter a coupon code.');
+      credits += 4;
+      document.getElementById('user-credits').textContent = `${credits} credits`;
+      document.getElementById('coupon-input').value = '';
+      alert('Coupon redeemed! +4 credits added.');
+    }
+
+    function launchGuild() {
+      const clanId = document.getElementById('guild-clan-id').value.trim();
+      const region = document.getElementById('guild-region').value;
+      const size = parseInt(document.getElementById('squad-size').value, 10);
+      if (!clanId) return alert('Please enter a Clan ID.');
+      if (credits < size) return alert('Insufficient Credits! Redeem a coupon or buy credits first.');
+      
+      credits -= size;
+      document.getElementById('user-credits').textContent = `${credits} credits`;
+      const list = document.getElementById('my-guilds-list');
+      list.innerHTML = `<div style="text-align:left; padding:8px; background:var(--bg); border-radius:6px; border:1px solid var(--border);">
+        <strong>Clan ID: ${clanId}</strong> (${region}) — <span style="color:var(--green);">${size} Bots Launching...</span>
+      </div>`;
+    }
+
+    function unlockAdmin() {
+      document.getElementById('admin-gate').style.display = 'none';
+      document.getElementById('admin-content').style.display = 'block';
+    }
+
+    function lockAdmin() {
+      document.getElementById('admin-gate').style.display = 'block';
+      document.getElementById('admin-content').style.display = 'none';
+    }
+  </script>
+</body>
+</html>
